@@ -1,5 +1,7 @@
 <script>
   import { getContext, onMount } from 'svelte';
+  import { slide, fade } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
   import Card from '$lib/components/Card.svelte';
   import DonutChart from '$lib/components/DonutChart.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -192,7 +194,13 @@
       >
         ‹
       </button>
-      <span class="period-title font-num">{periodLabel}</span>
+      <div class="period-title-wrap">
+        {#key periodLabel}
+          <span class="period-title font-num" in:fade={{ duration: 220, easing: cubicOut }}>
+            {periodLabel}
+          </span>
+        {/key}
+      </div>
       <button
         type="button"
         class="period-nav-arrow interactive-tap"
@@ -308,7 +316,10 @@
           <!-- Unfolded Top Transactions (PRD 19.5) -->
           {#if unfoldedCatId === cat.id && unfoldedTransactions.length > 0}
             {@const displayedTxs = showAllTx ? unfoldedTransactions : unfoldedTransactions.slice(0, 3)}
-            <div class="unfolded-txs-container">
+            <div
+              class="unfolded-txs-container"
+              transition:slide={{ duration: 260, easing: cubicOut }}
+            >
               <span class="unfolded-header">Transaksi terbesar:</span>
               <div class="unfolded-items">
                 {#each displayedTxs as tx}
@@ -328,7 +339,7 @@
               {#if unfoldedTransactions.length > 3}
                 <button
                   type="button"
-                  class="btn-see-all"
+                  class="btn-see-all interactive-tap"
                   onclick={() => (showAllTx = !showAllTx)}
                 >
                   {showAllTx ? 'Tutup' : `Lihat semua (${unfoldedTransactions.length})`}
@@ -366,10 +377,11 @@
         {/if}
 
         <!-- Bars -->
-        {#each stats.dailyBars as bar}
+        {#each stats.dailyBars as bar, bIdx}
           {@const heightPct = Math.min(100, Math.round((bar.value / maxBarValue) * 100))}
           <div
             class="bar-column {bar.isFuture ? 'future' : ''}"
+            style="--bar-i: {bIdx};"
             onclick={() => (activeBarTooltip = activeBarTooltip === bar.label ? null : bar.label)}
             role="button"
             tabindex="0"
@@ -377,16 +389,18 @@
             aria-label="{bar.label}: {formatRp(bar.value)}"
           >
             {#if activeBarTooltip === bar.label}
-              <div class="bar-tooltip tabular-nums">
+              <div class="bar-tooltip tabular-nums" transition:fade={{ duration: 160, easing: cubicOut }}>
                 {formatRp(bar.value)}
               </div>
             {/if}
 
             <div class="bar-pillar-wrap">
-              <div
-                class="bar-pillar {(bar.isOver || bar.isOverBudget) ? 'over' : ''}"
-                style="height: {heightPct}%"
-              ></div>
+              {#key `${period}_${weekOffset}_${monthOffset}`}
+                <div
+                  class="bar-pillar {(bar.isOver || bar.isOverBudget) ? 'over' : ''}"
+                  style="height: {heightPct}%; --bar-i: {bIdx};"
+                ></div>
+              {/key}
             </div>
 
             <span class="bar-label">{bar.shortLabel || bar.label}</span>
@@ -444,7 +458,14 @@
     font-weight: 600;
     color: var(--fg-muted);
     cursor: pointer;
-    transition: all 140ms ease;
+    transition: background-color 200ms cubic-bezier(0.2, 0.9, 0.3, 1),
+                color 200ms cubic-bezier(0.2, 0.9, 0.3, 1),
+                transform 150ms ease,
+                border-color 200ms ease;
+  }
+
+  .seg-btn:active {
+    transform: scale(0.97);
   }
 
   .seg-btn.active {
@@ -459,6 +480,14 @@
     align-items: center;
     justify-content: space-between;
     padding: 2px 4px;
+  }
+
+  .period-title-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    text-align: center;
   }
 
   .period-nav-arrow {
@@ -476,7 +505,10 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    transition: all 120ms ease;
+    transition: background-color 180ms ease,
+                border-color 180ms ease,
+                transform 150ms cubic-bezier(0.2, 0.9, 0.3, 1),
+                opacity 150ms ease;
   }
 
   .period-nav-arrow::before {
@@ -485,13 +517,16 @@
     inset: -4px;
   }
 
-  .period-nav-arrow:hover {
-    background: var(--line);
-    border-color: var(--line);
+  @media (hover: hover) {
+    .period-nav-arrow:hover:not(:disabled) {
+      background: var(--line);
+      border-color: var(--line);
+      transform: scale(1.08);
+    }
   }
 
-  .period-nav-arrow:active {
-    opacity: 0.8;
+  .period-nav-arrow:active:not(:disabled) {
+    transform: scale(0.92);
   }
 
   .period-nav-arrow:disabled {
@@ -504,6 +539,7 @@
     font-size: 15px;
     font-weight: 700;
     color: var(--fg);
+    display: inline-block;
   }
 
   .recap-btn-row {
@@ -527,13 +563,23 @@
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 140ms ease;
+    transition: background-color 180ms ease,
+                border-color 180ms ease,
+                color 180ms ease,
+                transform 150ms ease;
   }
 
-  .recap-trigger-btn:hover {
-    background: var(--bg-raised);
-    border-color: var(--accent);
-    color: var(--accent);
+  @media (hover: hover) {
+    .recap-trigger-btn:hover {
+      background: var(--bg-raised);
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+  }
+
+  .recap-trigger-btn:active {
+    transform: scale(0.98);
   }
 
   /* 2. Donut Card */
@@ -542,6 +588,7 @@
     justify-content: center;
     padding: 14px 10px;
     border-radius: var(--r, 10px);
+    transition: border-color 200ms ease, box-shadow 200ms ease;
   }
 
   /* 3. Insights Box */
@@ -554,6 +601,15 @@
     border-radius: var(--r, 10px);
     padding: 12px 16px;
     box-shadow: none;
+    transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1),
+                box-shadow 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  @media (hover: hover) {
+    .insights-box:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.05);
+    }
   }
 
   .insight-row {
@@ -566,6 +622,19 @@
     color: var(--accent);
     font-size: 14px;
     text-shadow: none;
+    display: inline-block;
+    animation: sparkleBreathing 3s ease-in-out infinite;
+  }
+
+  @keyframes sparkleBreathing {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 0.85;
+    }
+    50% {
+      transform: scale(1.22);
+      opacity: 1;
+    }
   }
 
   .insight-text {
@@ -606,6 +675,21 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1),
+                box-shadow 220ms cubic-bezier(0.2, 0.9, 0.3, 1),
+                border-color 180ms ease,
+                opacity 180ms ease;
+  }
+
+  @media (hover: hover) {
+    .cat-row-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.08);
+    }
+  }
+
+  .cat-row-card:active {
+    transform: scale(0.985);
   }
 
   .cat-row-card.zero-nominal {
@@ -614,7 +698,7 @@
 
   .cat-row-card.selected-row {
     border-color: var(--accent);
-    box-shadow: none;
+    box-shadow: 0 0 0 1px var(--accent);
   }
 
   .cat-row-top {
@@ -637,6 +721,11 @@
     height: 24px;
     font-size: 18px;
     color: var(--fg);
+    transition: transform 180ms ease;
+  }
+
+  .cat-breakdown-wrapper:hover .cat-icon {
+    transform: scale(1.08);
   }
 
   .cat-names {
@@ -654,6 +743,7 @@
   .selisih-label {
     font-size: 11px;
     font-weight: 600;
+    transition: color 200ms ease;
   }
 
   .selisih-label.hemat {
@@ -698,6 +788,8 @@
   .cat-bar-fill {
     height: 100%;
     border-radius: var(--r-bar, 4px);
+    transition: width 550ms cubic-bezier(0.16, 1, 0.3, 1), background-color 300ms ease;
+    will-change: width;
   }
 
   /* Unfolded transactions */
@@ -712,6 +804,7 @@
     flex-direction: column;
     gap: 6px;
     margin-top: -6px;
+    overflow: hidden;
   }
 
   .unfolded-header {
@@ -736,12 +829,21 @@
     background-color: transparent;
     border: 1px solid transparent;
     cursor: pointer;
-    transition: all 120ms ease;
+    transition: background-color 140ms ease,
+                border-color 140ms ease,
+                transform 140ms ease;
   }
 
-  .unfolded-item:hover, .unfolded-item:active {
-    background-color: var(--line);
-    border-color: var(--line);
+  @media (hover: hover) {
+    .unfolded-item:hover {
+      background-color: var(--line);
+      border-color: var(--line);
+      transform: translateX(3px);
+    }
+  }
+
+  .unfolded-item:active {
+    transform: scale(0.98);
   }
 
   .tx-note {
@@ -769,16 +871,22 @@
     border-radius: var(--r, 10px);
     margin-top: 4px;
     align-self: center;
-    transition: opacity 120ms ease;
+    transition: background-color 140ms ease,
+                border-color 140ms ease,
+                opacity 120ms ease,
+                transform 140ms ease;
   }
 
-  .btn-see-all:hover {
-    background: var(--line);
-    border-color: var(--line);
+  @media (hover: hover) {
+    .btn-see-all:hover {
+      background: var(--line);
+      border-color: var(--line);
+      transform: translateY(-1px);
+    }
   }
 
   .btn-see-all:active {
-    opacity: 0.8;
+    transform: scale(0.97);
   }
 
   /* 5. Daily Spending Bars */
@@ -823,7 +931,9 @@
     border-top: 1.5px dashed var(--warn);
     z-index: 1;
     pointer-events: none;
-    opacity: 0.6;
+    opacity: 0.65;
+    transition: bottom 500ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: bottom;
   }
 
   .bar-column {
@@ -838,6 +948,16 @@
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 200ms ease;
+  }
+
+  @media (hover: hover) {
+    .bar-column:hover:not(.future) {
+      transform: translateY(-2px);
+    }
+    .bar-column:hover .bar-pillar {
+      filter: brightness(1.08);
+    }
   }
 
   .bar-column.future {
@@ -851,6 +971,7 @@
     align-items: flex-end;
     background-color: var(--track);
     border-radius: var(--r-bar, 4px);
+    overflow: hidden;
   }
 
   .bar-pillar {
@@ -858,6 +979,24 @@
     background: var(--accent);
     box-shadow: none;
     border-radius: var(--r-bar, 4px);
+    transform-origin: bottom;
+    transition: height 550ms cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 300ms ease,
+                filter 180ms ease;
+    will-change: height;
+    animation: barGrowUp 550ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--bar-i, 0) * 40ms);
+  }
+
+  @keyframes barGrowUp {
+    from {
+      transform: scaleY(0);
+      opacity: 0.35;
+    }
+    to {
+      transform: scaleY(1);
+      opacity: 1;
+    }
   }
 
   .bar-pillar.over {
@@ -874,7 +1013,7 @@
 
   .bar-tooltip {
     position: absolute;
-    bottom: calc(100% + 4px);
+    bottom: calc(100% + 6px);
     left: 50%;
     transform: translateX(-50%);
     background: var(--fg);
@@ -883,10 +1022,27 @@
     font-family: var(--font-ui);
     font-size: 11px;
     font-weight: 600;
-    padding: 4px 8px;
-    border-radius: var(--r-bar, 4px);
+    padding: 5px 10px;
+    border-radius: 6px;
     white-space: nowrap;
     z-index: 10;
-    box-shadow: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar-pillar,
+    .cat-bar-fill,
+    .threshold-line,
+    .insight-sparkle,
+    .period-nav-arrow,
+    .seg-btn,
+    .cat-row-card,
+    .unfolded-item,
+    .recap-trigger-btn,
+    .btn-see-all {
+      animation: none !important;
+      transition: none !important;
+      transform: none !important;
+    }
   }
 </style>

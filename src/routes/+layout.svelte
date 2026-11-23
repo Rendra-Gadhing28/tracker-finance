@@ -593,12 +593,12 @@
             {/if}
             <span class="dock-tab-icon">
               {#if item.id === 'beranda'}
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                   <polyline points="9 22 9 12 15 12 15 22" />
                 </svg>
               {:else if item.id === 'statistik'}
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="18" y1="20" x2="18" y2="10" />
                   <line x1="12" y1="20" x2="12" y2="4" />
                   <line x1="6" y1="20" x2="6" y2="14" />
@@ -617,7 +617,7 @@
           onclick={() => openCreate(null)}
           aria-label="Tambah Transaksi"
         >
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
@@ -637,13 +637,13 @@
             {/if}
             <span class="dock-tab-icon">
               {#if item.id === 'tabungan'}
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10" />
                   <circle cx="12" cy="12" r="6" />
                   <circle cx="12" cy="12" r="2" />
                 </svg>
               {:else if item.id === 'pengaturan'}
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="3" />
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
                 </svg>
@@ -831,7 +831,7 @@
     left: 50%;
     transform: translateX(-50%);
     width: fit-content;
-    max-width: min(calc(100vw - 24px), 440px);
+    max-width: min(calc(100vw - 20px), 460px);
     background: var(--bg-raised);
     border: 1px solid var(--line);
     border-radius: 9999px;
@@ -840,14 +840,14 @@
     -webkit-backdrop-filter: blur(16px);
     z-index: 60;
     box-sizing: border-box;
-    padding: 6px 8px;
+    padding: 8px 10px;
   }
 
   .dock-inner {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     width: fit-content;
     box-sizing: border-box;
   }
@@ -914,9 +914,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 52px;
-    height: 52px;
-    margin-top: -16px;
+    width: 58px;
+    height: 58px;
+    margin-top: -20px;
+    margin-left: 6px;
+    margin-right: 6px;
     border-radius: 9999px;
     background: var(--accent);
     color: var(--on-accent);
@@ -938,10 +940,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 40px;
-    width: 40px;
-    min-width: 40px;
-    max-width: 40px;
+    height: 48px;
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
     padding: 0;
     border-radius: 9999px;
     text-decoration: none;
@@ -966,11 +968,11 @@
   /* Tab Aktif (Capsule terbungkus dengan icon + label di atas fill bertahap) */
   .dock-tab.active {
     color: var(--bg);
-    padding: 0 14px 0 10px;
+    padding: 0 16px 0 12px;
     width: auto;
-    min-width: 40px;
-    max-width: 150px;
-    gap: 6px;
+    min-width: 48px;
+    max-width: 165px;
+    gap: 8px;
     transition: max-width 0.32s linear, padding 0.32s linear, color 0.18s linear;
   }
 
@@ -982,7 +984,7 @@
   .dock-tab.exiting {
     color: var(--fg-muted);
     padding: 0;
-    max-width: 40px;
+    max-width: 48px;
     gap: 0;
     transition: max-width 0.24s linear, padding 0.24s linear, color 0.16s linear;
   }
@@ -999,22 +1001,22 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     line-height: 1;
     flex-shrink: 0;
   }
 
   .dock-tab-icon svg {
     display: block;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     flex-shrink: 0;
   }
 
   /* Label Text: Collapsed when inactive, expands when active */
   .dock-tab-label {
-    font-size: var(--fs-cap, 13px);
+    font-size: 13.5px;
     font-family: var(--font-ui);
     line-height: 1;
     font-weight: 600;

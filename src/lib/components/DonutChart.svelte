@@ -284,53 +284,57 @@
     <!-- CENTER TEXT CONTENT (PRD 19.4) -->
     {#key periodKey}
       <g class="donut-center-text center-text-reveal" pointer-events="none">
-        {#if slices.length === 0 || totalAmount <= 0}
-          <text
-            x={cx}
-            y={cy - 10}
-            text-anchor="middle"
-            class="center-empty-text-1"
-          >
-            Belum ada
-          </text>
-          <text
-            x={cx}
-            y={cy + 10}
-            text-anchor="middle"
-            class="center-empty-text-2"
-          >
-            pengeluaran
-          </text>
-          <text
-            x={cx}
-            y={cy + 28}
-            text-anchor="middle"
-            class="center-empty-text-3"
-          >
-            di periode ini
-          </text>
-        {:else if selectedSlice}
-          <!-- Selected Slice View -->
-          <foreignObject x={cx - 14} y={cy - 28} width="28" height="28">
-            <div class="center-slice-icon-box">
-              <Icon name={selectedSlice.ikon} size={22} />
-            </div>
-          </foreignObject>
-          <text x={cx} y={cy + 10} text-anchor="middle" class="center-slice-name">
-            {selectedSlice.nama}
-          </text>
-          <text x={cx} y={cy + 24} text-anchor="middle" class="center-slice-nominal tabular-nums">
-            {formatRp(selectedSlice.nominal)} · {selectedSlice.persen}%
-          </text>
-        {:else}
-          <!-- Default State: Total + Mode Label -->
-          <text x={cx} y={cy - 8} text-anchor="middle" class="center-total-amount tabular-nums">
-            {formatRp(totalAmount)}
-          </text>
-          <text x={cx} y={cy + 14} text-anchor="middle" class="center-mode-label">
-            {mode === 'rencana' ? 'Rencana' : 'Terpakai'}
-          </text>
-        {/if}
+        {#key `${selectedSliceId || 'total'}_${totalAmount}_${mode}`}
+          <g class="center-content-anim">
+            {#if slices.length === 0 || totalAmount <= 0}
+              <text
+                x={cx}
+                y={cy - 10}
+                text-anchor="middle"
+                class="center-empty-text-1"
+              >
+                Belum ada
+              </text>
+              <text
+                x={cx}
+                y={cy + 10}
+                text-anchor="middle"
+                class="center-empty-text-2"
+              >
+                pengeluaran
+              </text>
+              <text
+                x={cx}
+                y={cy + 28}
+                text-anchor="middle"
+                class="center-empty-text-3"
+              >
+                di periode ini
+              </text>
+            {:else if selectedSlice}
+              <!-- Selected Slice View -->
+              <foreignObject x={cx - 14} y={cy - 28} width="28" height="28">
+                <div class="center-slice-icon-box">
+                  <Icon name={selectedSlice.ikon} size={22} />
+                </div>
+              </foreignObject>
+              <text x={cx} y={cy + 10} text-anchor="middle" class="center-slice-name">
+                {selectedSlice.nama}
+              </text>
+              <text x={cx} y={cy + 24} text-anchor="middle" class="center-slice-nominal tabular-nums">
+                {formatRp(selectedSlice.nominal)} · {selectedSlice.persen}%
+              </text>
+            {:else}
+              <!-- Default State: Total + Mode Label -->
+              <text x={cx} y={cy - 8} text-anchor="middle" class="center-total-amount tabular-nums">
+                {formatRp(totalAmount)}
+              </text>
+              <text x={cx} y={cy + 14} text-anchor="middle" class="center-mode-label">
+                {mode === 'rencana' ? 'Rencana' : 'Terpakai'}
+              </text>
+            {/if}
+          </g>
+        {/key}
       </g>
     {/key}
   </svg>
@@ -356,9 +360,20 @@
   .donut-slice {
     cursor: pointer;
     transition: d 500ms cubic-bezier(0.4, 0, 0.2, 1),
-                transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-                opacity 200ms ease-out;
+                transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                filter 240ms cubic-bezier(0.16, 1, 0.3, 1);
     outline: none;
+  }
+
+  @media (hover: hover) {
+    .donut-slice:hover:not(.dimmed) {
+      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.18));
+      opacity: 1;
+    }
+    .donut-slice:hover.dimmed {
+      opacity: 0.72;
+    }
   }
 
   .donut-slice:focus-visible {
@@ -509,12 +524,29 @@
     }
   }
 
+  .center-content-anim {
+    animation: centerFadeScale 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: 120px 138px;
+  }
+
+  @keyframes centerFadeScale {
+    from {
+      opacity: 0.35;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .donut-slice,
     .cat-pupil,
     .sweep-mask-circle,
     .donut-slices-reveal,
-    .center-text-reveal {
+    .center-text-reveal,
+    .center-content-anim {
       animation: none !important;
       transition: none !important;
       transform: none !important;
