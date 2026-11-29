@@ -4,6 +4,7 @@
   import Chip from './Chip.svelte';
   import { parseRp, formatRp } from '../money.js';
   import { settings } from '../stores/data.js';
+  import { resolveDefaultBucket } from '../services/transaction.service.js';
 
   /**
    * @typedef {Object} Category
@@ -56,6 +57,7 @@
   let color = $state('jajan');
   let type = $state('keluar');
   let limitInput = $state('0');
+  let selectedBucket = $state('wants');
 
   // Reset or populate fields whenever category changes or sheet opens
   $effect(() => {
@@ -66,12 +68,14 @@
         color = category.warna || 'jajan';
         type = category.tipe || 'keluar';
         limitInput = String(category.limit_mingguan ?? 0);
+        selectedBucket = category.budget_bucket_id || resolveDefaultBucket(category.id, category.tipe) || 'wants';
       } else {
         name = '';
         icon = '🍙';
         color = 'jajan';
         type = 'keluar';
         limitInput = '0';
+        selectedBucket = 'wants';
       }
     }
   });
@@ -184,7 +188,8 @@
       warna: color,
       tipe: type,
       limit_mingguan: parsedLimit,
-      urut: catUrut
+      urut: catUrut,
+      budget_bucket_id: type === 'keluar' ? selectedBucket : type === 'tabung' ? 'goals' : 'unclassified'
     };
 
     onsave?.(savedCategory);
@@ -328,6 +333,34 @@
         />
       </div>
     </div>
+
+    <!-- Pos Anggaran Utama (FinMate Category-to-Bucket Mapping) -->
+    {#if type === 'keluar'}
+      <div class="form-group">
+        <div class="label-row">
+          <span class="group-label">Pos Anggaran Utama (FinMate)</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Pos Anggaran">
+          {#each [
+            { id: 'needs', label: 'Needs', icon: '🏠', desc: 'Pokok' },
+            { id: 'wants', label: 'Wants', icon: '✨', desc: 'Jajan' },
+            { id: 'goals', label: 'Goals', icon: '🎯', desc: 'Tujuan' }
+          ] as b}
+            <button
+              type="button"
+              class="flex flex-col items-center justify-center p-2 rounded-[var(--r,10px)] border min-h-[48px] cursor-pointer transition-all {selectedBucket === b.id ? 'border-[var(--accent)] bg-[var(--surface)] text-[var(--accent)] font-bold shadow-xs' : 'border-[var(--line)] bg-[var(--bg)] text-[var(--fg-muted)]'}"
+              role="radio"
+              aria-checked={selectedBucket === b.id}
+              onclick={() => (selectedBucket = b.id)}
+            >
+              <span class="text-base">{b.icon}</span>
+              <span class="text-xs font-semibold">{b.label}</span>
+              <span class="text-[10px] opacity-75">{b.desc}</span>
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/if}
 
     <!-- Limit Mingguan -->
     <div class="form-group">

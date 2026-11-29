@@ -1,10 +1,6 @@
 <script>
   import '../app.css';
-  import '@fontsource-variable/fraunces';
-  import '@fontsource-variable/dm-sans';
-  import '@fontsource-variable/unbounded';
-  import '@fontsource-variable/plus-jakarta-sans';
-  import '@fontsource-variable/jetbrains-mono';
+  import { parseReceiptText } from '$lib/ai/receipt.js';
   import { setContext, onMount } from 'svelte';
   import { page } from '$app/state';
   import { onNavigate } from '$app/navigation';
@@ -225,10 +221,9 @@
       cleanUp = res;
 
       if (pendingSharePayload) {
-        import('$lib/ai/receipt.js').then(({ parseReceiptText }) => {
-          const currentCats = $budgets?.categories || (Array.isArray($budgets) ? $budgets : []);
-          const res = parseReceiptText(pendingSharePayload, currentCats);
-          if (res && res.success && res.nominal > 0) {
+        const currentCats = $budgets?.categories || (Array.isArray($budgets) ? $budgets : []);
+        const res = parseReceiptText(pendingSharePayload, currentCats);
+        if (res && res.success && res.nominal > 0) {
             openCreate({
               tipe: res.tipe || 'keluar',
               nominal: res.nominal,
@@ -245,7 +240,6 @@
             });
           }
           pendingSharePayload = null;
-        });
       }
     });
 

@@ -8,6 +8,18 @@
   import { extractTextFromImage } from '../ai/ocr.js';
   import { formatRp, parseRp } from '../money.js';
   import { toWIBISOString, getWIBParts, createWIBDate } from '../week.js';
+  import {
+    BUDGET_BUCKETS,
+    BUCKET_METADATA,
+    resolveDefaultBucket,
+    prepareTransaction,
+    validateTransaction
+  } from '../services/transaction.service.js';
+  import {
+    DEFAULT_INCOME_SOURCES,
+    INCOME_TYPES,
+    ALLOCATION_STATUS
+  } from '../services/income.service.js';
 
   /**
    * @typedef {Object} Props
@@ -44,6 +56,10 @@
   let tipe = $state('keluar');
   let kategoriId = $state('');
   let goalId = $state('');
+  let selectedBucketId = $state(BUDGET_BUCKETS.WANTS);
+  let selectedIncomeSourceId = $state('gaji');
+  let customSourceName = $state('');
+  let isFromScan = $state(false);
   let rawNominal = $state('');
   let dateOption = $state('today'); // 'today' | 'yesterday' | 'custom'
   let customDateVal = $state('');
@@ -105,6 +121,7 @@
     const res = parseReceiptText(scanRawText, categories);
     if (res && res.success) {
       scanCandidates = res.candidates || (res.nominal > 0 ? [res.nominal] : []);
+      isFromScan = true;
       if (res.nominal) {
         rawNominal = Number(res.nominal).toLocaleString('id-ID');
       }
@@ -113,6 +130,7 @@
       }
       if (res.kategori_id) {
         kategoriId = res.kategori_id;
+        selectedBucketId = resolveDefaultBucket(res.kategori_id, res.tipe || tipe);
       }
       if (res.catatan) {
         catatan = res.catatan;
@@ -347,6 +365,10 @@
           tipe = initialTx.tipe || 'keluar';
           kategoriId = initialTx.kategori_id || '';
           goalId = initialTx.goal_id || '';
+          selectedBucketId = initialTx.budget_bucket_id || resolveDefaultBucket(kategoriId, tipe);
+          selectedIncomeSourceId = initialTx.source_id || 'gaji';
+          customSourceName = initialTx.source_name || '';
+          isFromScan = initialTx.input_method === 'scan';
           rawNominal = (Number(initialTx.nominal) || 0).toLocaleString('id-ID');
           catatan = initialTx.catatan || '';
           showCatatan = !!catatan;
@@ -364,6 +386,7 @@
           scrollToSelectedChip();
         } else {
           // Create mode
+          isFromScan = false;
           if (initialTx?.kategori_id) {
             kategoriId = initialTx.kategori_id;
             const matchingCat = (categories || []).find((c) => c.id === kategoriId);
@@ -373,6 +396,9 @@
             kategoriId = getLastUsedCategoryId(tipe);
           }
 
+          selectedBucketId = initialTx?.budget_bucket_id || resolveDefaultBucket(kategoriId, tipe);
+          selectedIncomeSourceId = initialTx?.source_id || 'gaji';
+          customSourceName = initialTx?.source_name || '';
           goalId = getDefaultGoalId();
 
           rawNominal = initialTx?.nominal ? String(initialTx.nominal) : '';
@@ -424,6 +450,7 @@
         goalId = getDefaultGoalId();
       }
     }
+    selectedBucketId = resolveDefaultBucket(cat.id, catTipe || tipe);
     event?.currentTarget?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   }
 
@@ -433,6 +460,7 @@
     if (newType === 'tabung' && !goalId) {
       goalId = getDefaultGoalId();
     }
+    selectedBucketId = resolveDefaultBucket(kategoriId, newType);
     scrollToSelectedChip();
   }
 
@@ -525,15 +553,28 @@
       }
     }
 
-    const txData = {
+    const matchingSource = DEFAULT_INCOME_SOURCES.find((s) => s.id === selectedIncomeSourceId);
+    const txData = prepareTransaction({
       ...(initialTx?.id ? { id: initialTx.id } : {}),
       tipe,
       kategori_id: selectedCategory.id,
       nominal: numericNominal,
       catatan: catatan.slice(0, 60).trim(),
       tanggal: targetTanggal,
-      ...(tipe === 'tabung' ? { goal_id: goalId || '' } : {})
-    };
+      goal_id: tipe === 'tabung' ? (goalId || '') : '',
+      budget_bucket_id: selectedBucketId || resolveDefaultBucket(selectedCategory.id, tipe),
+      input_method: isFromScan ? 'scan' : (initialTx?.input_method || 'manual'),
+      verification_status: 'verified',
+      ...(tipe === 'masuk' ? {
+        source_id: selectedIncomeSourceId,
+        source_name: customSourceName.trim() || matchingSource?.name || 'Pemasukan',
+        income_type: matchingSource?.type || INCOME_TYPES.REGULAR,
+        allocation_status: initialTx?.allocation_status || ALLOCATION_STATUS.UNALLOCATED
+      } : {})
+    });
+
+    const validation = validateTransaction(txData);
+    if (!validation.valid) return;
 
     onsave?.(txData);
     open = false;
@@ -868,6 +909,64 @@
             <Icon name="tag" size={15} />
             <span>Umum</span>
           </button>
+        </div>
+      </div>
+    {/if}
+
+    <!-- Pos Anggaran / Bucket FinMate (Needs / Wants / Goals) -->
+    {#if tipe === 'keluar'}
+      <div class="bucket-selection-box">
+        <div class="bucket-header-line">
+          <span class="bucket-section-label">Pos Anggaran (Bucket):</span>
+          <span class="bucket-active-hint">{BUCKET_METADATA[selectedBucketId]?.sublabel || ''}</span>
+        </div>
+        <div class="bucket-chips-row" role="radiogroup" aria-label="Pilih pos anggaran">
+          {#each [BUDGET_BUCKETS.NEEDS, BUDGET_BUCKETS.WANTS, BUDGET_BUCKETS.GOALS] as bId}
+            {@const bMeta = BUCKET_METADATA[bId]}
+            <button
+              type="button"
+              class="bucket-chip {selectedBucketId === bId ? 'selected' : ''}"
+              onclick={() => (selectedBucketId = bId)}
+              role="radio"
+              aria-checked={selectedBucketId === bId}
+              aria-label="{bMeta.name}: {bMeta.sublabel}"
+            >
+              <span class="bucket-chip-icon" aria-hidden="true">{bMeta.icon}</span>
+              <span class="bucket-chip-name">{bMeta.name}</span>
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
+    <!-- Sumber & Pola Pemasukan (Flexible Income FinMate) -->
+    {#if tipe === 'masuk'}
+      <div class="income-source-box">
+        <div class="income-source-header">
+          <span class="income-source-label">Sumber Pemasukan:</span>
+          <span class="income-source-hint">
+            {DEFAULT_INCOME_SOURCES.find((s) => s.id === selectedIncomeSourceId)?.type === INCOME_TYPES.REGULAR
+              ? 'Pemasukan Rutin'
+              : 'Pemasukan Fleksibel'}
+          </span>
+        </div>
+        <div class="income-source-chips" role="radiogroup" aria-label="Pilih sumber pemasukan">
+          {#each DEFAULT_INCOME_SOURCES as source}
+            <button
+              type="button"
+              class="income-chip {selectedIncomeSourceId === source.id ? 'selected' : ''}"
+              onclick={() => {
+                selectedIncomeSourceId = source.id;
+                customSourceName = '';
+              }}
+              role="radio"
+              aria-checked={selectedIncomeSourceId === source.id}
+              aria-label="{source.name}: {source.description}"
+            >
+              <span class="income-chip-icon" aria-hidden="true">{source.icon}</span>
+              <span class="income-chip-name">{source.name}</span>
+            </button>
+          {/each}
         </div>
       </div>
     {/if}
@@ -1543,6 +1642,175 @@
     color: var(--komorebi);
     font-weight: 700;
     box-shadow: var(--glow-aether);
+  }
+
+  /* Bucket Selection Box */
+  .bucket-selection-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r, 10px);
+    background: var(--bg-raised);
+    margin-top: 4px;
+  }
+
+  .bucket-header-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bucket-section-label {
+    font-size: var(--fs-cap, 13px);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .bucket-active-hint {
+    font-size: 12px;
+    color: var(--fg-muted);
+  }
+
+  .bucket-chips-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .bucket-chip {
+    flex: 1;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r, 10px);
+    background: var(--bg);
+    color: var(--fg-muted);
+    font-size: var(--fs-sm, 14px);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 120ms var(--ease);
+    touch-action: manipulation;
+  }
+
+  .bucket-chip:hover {
+    border-color: var(--fg-muted);
+    color: var(--fg);
+  }
+
+  .bucket-chip:active {
+    transform: scale(0.98);
+  }
+
+  .bucket-chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .bucket-chip.selected {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+
+  .bucket-chip-icon {
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .bucket-chip-name {
+    line-height: 1;
+  }
+
+  /* Flexible Income Source Box */
+  .income-source-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r, 10px);
+    background: var(--bg-raised);
+    margin-top: 4px;
+  }
+
+  .income-source-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .income-source-label {
+    font-size: var(--fs-cap, 13px);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .income-source-hint {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .income-source-chips {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .income-chip {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r, 10px);
+    background: var(--bg);
+    color: var(--fg-muted);
+    font-size: var(--fs-sm, 14px);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 120ms var(--ease);
+    touch-action: manipulation;
+    text-align: center;
+  }
+
+  .income-chip:hover {
+    border-color: var(--fg-muted);
+    color: var(--fg);
+  }
+
+  .income-chip:active {
+    transform: scale(0.98);
+  }
+
+  .income-chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .income-chip.selected {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+
+  .income-chip-icon {
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .income-chip-name {
+    line-height: 1.2;
+    font-size: 13px;
   }
 
   /* Meta row */

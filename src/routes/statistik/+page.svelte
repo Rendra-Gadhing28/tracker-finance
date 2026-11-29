@@ -11,6 +11,7 @@
   import { calculateStats, INDO_DAYS, INDO_MONTHS } from '$lib/stats.js';
   import { floatView } from '$lib/actions/floatView.js';
   import { shouldTriggerMonthlyRecap, getMonthlyRecapKey } from '$lib/recap.js';
+  import { resolveDefaultBucket } from '$lib/services/transaction.service.js';
   import {
     transactions,
     budgets,
@@ -24,6 +25,7 @@
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
   ];
 
+  let viewType = $state('kategori'); // 'kategori' | 'buckets'
   let period = $state('minggu'); // 'minggu' | 'bulan'
   let mode = $state('terpakai'); // 'terpakai' | 'rencana'
   let weekOffset = $state(0);
@@ -66,6 +68,7 @@
       budgets: $budgets,
       period,
       mode,
+      viewType,
       weekOffset,
       monthOffset,
       startDayOfWeek: $settings?.awal_minggu ?? 1,
@@ -126,7 +129,7 @@
     }
   }
 
-  // Get transactions for unfolded category in period, sorted largest nominal first
+  // Get transactions for unfolded category/bucket in period, sorted largest nominal first
   const unfoldedTransactions = $derived.by(() => {
     if (!unfoldedCatId) return [];
     const startMs = stats.range.start.getTime();
@@ -136,15 +139,21 @@
     return ($transactions || [])
       .filter((t) => {
         const d = new Date(t.tanggal).getTime();
-        const matchesCategory =
-          unfoldedCatId === 'lainnya'
-            ? (!t.kategori_id || !knownCatIds.has(t.kategori_id) || t.kategori_id === 'lainnya')
-            : t.kategori_id === unfoldedCatId;
+        let matches = false;
+        if (viewType === 'buckets') {
+          const bId = t.budget_bucket_id || resolveDefaultBucket(t.kategori_id, t.tipe);
+          matches = bId === unfoldedCatId;
+        } else {
+          matches =
+            unfoldedCatId === 'lainnya'
+              ? (!t.kategori_id || !knownCatIds.has(t.kategori_id) || t.kategori_id === 'lainnya')
+              : t.kategori_id === unfoldedCatId;
+        }
 
         return (
           d >= startMs &&
           d < endMs &&
-          matchesCategory &&
+          matches &&
           (t.tipe === 'keluar' || t.tipe === 'tabung')
         );
       })
@@ -166,6 +175,24 @@
 <div class="stats-page">
   <!-- 1. Period & Mode Controls -->
   <div class="controls-card glass-panel float-item" use:floatView>
+    <!-- View Type Segmented [ Kategori ] [ Pos Utama ] -->
+    <div class="segmented-control" role="tablist" aria-label="Tampilan Analisis">
+      <button
+        type="button"
+        class="seg-btn interactive-tap {viewType === 'kategori' ? 'active' : ''}"
+        onclick={() => { viewType = 'kategori'; selectedSliceId = null; unfoldedCatId = null; }}
+      >
+        Kategori
+      </button>
+      <button
+        type="button"
+        class="seg-btn interactive-tap {viewType === 'buckets' ? 'active' : ''}"
+        onclick={() => { viewType = 'buckets'; selectedSliceId = null; unfoldedCatId = null; }}
+      >
+        Pos Utama (3 Bucket)
+      </button>
+    </div>
+
     <!-- Period Segmented [ Minggu ] [ Bulan ] -->
     <div class="segmented-control" role="tablist">
       <button
@@ -270,9 +297,11 @@
     </div>
   {/if}
 
-  <!-- 4. Category Breakdown List (PRD 19.5) -->
-  <section class="breakdown-section float-item" use:floatView aria-label="Rincian Kategori">
-    <h3 class="section-title">Rincian Kategori</h3>
+  <!-- 4. Category Breakdown List (PRD 19.5 & FinMate Phase 5) -->
+  <section class="breakdown-section float-item" use:floatView aria-label={viewType === 'buckets' ? 'Rincian Pos Utama' : 'Rincian Kategori'}>
+    <h3 class="section-title">
+      {viewType === 'buckets' ? 'Rincian Pos Utama (Budget vs Actual)' : 'Rincian Kategori'}
+    </h3>
     <div class="category-breakdown-list">
       {#each stats.categoryList as cat, i}
         {@const isZero = cat.nominal === 0}
@@ -289,7 +318,12 @@
               <div class="cat-identity">
                 <span class="cat-icon"><Icon name={cat.ikon} size={18} /></span>
                 <div class="cat-names">
-                  <span class="cat-name">{cat.nama}</span>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="cat-name">{cat.nama}</span>
+                    {#if cat.sublabel}
+                      <span class="text-[11px] text-[var(--fg-muted)] font-normal">· {cat.sublabel}</span>
+                    {/if}
+                  </div>
                   {#if mode === 'terpakai' && !isZero}
                     <span class="selisih-label {cat.selisihType}">
                       {cat.selisihText}

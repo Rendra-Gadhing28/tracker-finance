@@ -30,7 +30,7 @@ const ID_RE = /^[A-Za-z0-9_\-]{1,64}$/;
 const COLOR_RE = /^([a-zA-Z0-9_\-]{1,16}|#[0-9A-Fa-f]{6})$/;
 
 const SHEETS = {
-  Transaksi: ['id', 'tanggal', 'tipe', 'kategori_id', 'nominal', 'catatan', 'goal_id'],
+  Transaksi: ['id', 'tanggal', 'tipe', 'kategori_id', 'nominal', 'catatan', 'goal_id', 'budget_bucket_id', 'input_method', 'verification_status', 'allocation_status'],
   Budget:    ['id', 'nama', 'ikon', 'warna', 'limit_mingguan', 'tipe', 'urut'],
   Goals:     ['id', 'nama', 'ikon', 'warna', 'target', 'dibuat'],
   Setting:   ['key', 'value']
@@ -76,7 +76,7 @@ function setup() {
   const tx = ss.getSheetByName('Transaksi');
   tx.getRange('A:D').setNumberFormat('@');
   tx.getRange('E:E').setNumberFormat('"Rp"#,##0');
-  tx.getRange('F:G').setNumberFormat('@');
+  tx.getRange('F:K').setNumberFormat('@');
   
   const bd = ss.getSheetByName('Budget');
   bd.getRange('A:D').setNumberFormat('@');
@@ -540,8 +540,19 @@ function cleanTx_(o) {
   const nominal = Number(o.nominal);
   const tanggal = String(o.tanggal);
   if (!o.id || TIPE.indexOf(o.tipe) < 0 || !isFinite(nominal) || nominal <= 0 || isNaN(Date.parse(tanggal))) return null;
-  return { id: String(o.id), tanggal: tanggal, tipe: o.tipe, kategori_id: String(o.kategori_id),
-           nominal: nominal, catatan: String(o.catatan || ''), goal_id: String(o.goal_id || '') };
+  return {
+    id: String(o.id),
+    tanggal: tanggal,
+    tipe: o.tipe,
+    kategori_id: String(o.kategori_id),
+    nominal: nominal,
+    catatan: String(o.catatan || ''),
+    goal_id: String(o.goal_id || ''),
+    budget_bucket_id: String(o.budget_bucket_id || ''),
+    input_method: String(o.input_method || 'manual'),
+    verification_status: String(o.verification_status || 'verified'),
+    allocation_status: String(o.allocation_status || '')
+  };
 }
 
 function cleanBudget_(o) {
@@ -661,9 +672,17 @@ function saveTx_(d) {
   if (kat.tipe !== tipe) fail_('tipe_tidak_cocok');
 
   upsert_('Transaksi', {
-    id: id, tanggal: tanggal, tipe: tipe, kategori_id: String(kat.id), nominal: nominal,
+    id: id,
+    tanggal: tanggal,
+    tipe: tipe,
+    kategori_id: String(kat.id),
+    nominal: nominal,
     catatan: String(d.catatan || '').slice(0, 60),
-    goal_id: tipe === 'tabung' ? String(d.goal_id || '') : ''
+    goal_id: tipe === 'tabung' ? String(d.goal_id || '') : '',
+    budget_bucket_id: String(d.budget_bucket_id || ''),
+    input_method: String(d.input_method || 'manual'),
+    verification_status: String(d.verification_status || 'verified'),
+    allocation_status: String(d.allocation_status || '')
   });
   updateDailyChartData_();
 }

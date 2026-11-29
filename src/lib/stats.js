@@ -1,5 +1,10 @@
 import { formatRp } from './money.js';
 import { getWIBParts, createWIBDate, getWeekRange } from './week.js';
+import {
+  BUDGET_BUCKETS,
+  BUCKET_METADATA,
+  resolveDefaultBucket
+} from './services/transaction.service.js';
 
 export const INDO_DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 export const INDO_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -126,7 +131,7 @@ export function calculateCategoryBreakdown({
 
   // Filter transactions in periodRange where tx.tipe === 'keluar' OR tx.tipe === 'tabung'
   const periodTxs = (transactions || []).filter((tx) => {
-    const d = new Date(tx.tanggal).getTime();
+    const d = tx.tanggal ? new Date(tx.tanggal).getTime() : Date.now();
     return d >= rangeStartMs && d < rangeEndMs && (tx.tipe === 'keluar' || tx.tipe === 'tabung');
   });
 
@@ -256,6 +261,117 @@ export function calculateCategoryBreakdown({
     if (a.id === 'lainnya') return 1;
     if (b.id === 'lainnya') return -1;
     return b.nominal - a.nominal;
+  });
+
+  return {
+    items,
+    total,
+    maxNominal
+  };
+}
+
+/**
+ * Menghitung rincian pengeluaran per FinMate Budget Bucket (Needs, Wants, Goals)
+ * Sesuai spesifikasi Phase 5: Budget vs Actual per Bucket
+ *
+ * @param {Object} options
+ * @param {Array} [options.transactions=[]]
+ * @param {Object} [options.periodRange={}]
+ * @param {'terpakai'|'rencana'} [options.mode='terpakai']
+ * @param {number} [options.weeklyAllowance=145000]
+ * @returns {{ items: Array, total: number, maxNominal: number }}
+ */
+export function calculateBucketBreakdown({
+  transactions = [],
+  periodRange = {},
+  mode = 'terpakai',
+  weeklyAllowance = 145000
+} = {}) {
+  const rangeStartMs = periodRange.start ? new Date(periodRange.start).getTime() : 0;
+  const rangeEndMs = periodRange.end ? new Date(periodRange.end).getTime() : Infinity;
+  const periodIsMonth = periodRange.isMonth ?? (rangeEndMs - rangeStartMs > 7.5 * 24 * 60 * 60 * 1000);
+
+  const periodTxs = (transactions || []).filter((tx) => {
+    const d = tx.tanggal ? new Date(tx.tanggal).getTime() : Date.now();
+    return d >= rangeStartMs && d < rangeEndMs && (tx.tipe === 'keluar' || tx.tipe === 'tabung');
+  });
+
+  const spentByBucket = {
+    [BUDGET_BUCKETS.NEEDS]: 0,
+    [BUDGET_BUCKETS.WANTS]: 0,
+    [BUDGET_BUCKETS.GOALS]: 0
+  };
+
+  for (const tx of periodTxs) {
+    const nom = Math.round(Number(tx.nominal)) || 0;
+    let bId = tx.budget_bucket_id;
+    if (!bId || !spentByBucket.hasOwnProperty(bId)) {
+      bId = resolveDefaultBucket(tx.kategori_id, tx.tipe);
+      if (!spentByBucket.hasOwnProperty(bId)) {
+        bId = BUDGET_BUCKETS.WANTS;
+      }
+    }
+    spentByBucket[bId] += nom;
+  }
+
+  // 50/30/20 proportion of total allowance
+  const baseBudget = Number(weeklyAllowance) > 0 ? Number(weeklyAllowance) : 145000;
+  const totalRencana = periodIsMonth ? baseBudget * 4 : baseBudget;
+  const bucketRencana = {
+    [BUDGET_BUCKETS.NEEDS]: Math.round(totalRencana * 0.5),
+    [BUDGET_BUCKETS.WANTS]: Math.round(totalRencana * 0.3),
+    [BUDGET_BUCKETS.GOALS]: Math.round(totalRencana * 0.2)
+  };
+
+  const bucketKeys = [BUDGET_BUCKETS.NEEDS, BUDGET_BUCKETS.WANTS, BUDGET_BUCKETS.GOALS];
+  const bucketColors = {
+    [BUDGET_BUCKETS.NEEDS]: { fill: '#DCEEF7', border: '#3B82F6' },
+    [BUDGET_BUCKETS.WANTS]: { fill: '#FBE0D3', border: '#F97316' },
+    [BUDGET_BUCKETS.GOALS]: { fill: '#E4F2DA', border: '#10B981' }
+  };
+
+  const rawItems = bucketKeys.map((bId, idx) => {
+    const meta = BUCKET_METADATA[bId];
+    const rencanaNominal = bucketRencana[bId];
+    const terpakaiNominal = spentByBucket[bId];
+    const nominal = mode === 'rencana' ? rencanaNominal : terpakaiNominal;
+    const color = bucketColors[bId] || { fill: '#F0EBE1', border: '#D5CBBB' };
+
+    return {
+      id: bId,
+      nama: meta?.label || bId,
+      sublabel: meta?.sublabel || '',
+      ikon: meta?.icon || '📁',
+      urut: idx,
+      limit: rencanaNominal,
+      rencanaNominal,
+      terpakaiNominal,
+      nominal,
+      color,
+      borderHex: color.border,
+      warnaHex: color.fill
+    };
+  });
+
+  const total = rawItems.reduce((sum, c) => sum + c.nominal, 0);
+  const withPercents = calculateLargestRemainder(rawItems);
+  const maxNominal = rawItems.length > 0 ? Math.max(...rawItems.map((c) => c.nominal)) : 0;
+
+  const items = withPercents.map((item) => {
+    const selisih = item.rencanaNominal - item.terpakaiNominal;
+    const selisihType = selisih >= 0 ? 'hemat' : 'lewat';
+    const selisihText = selisih >= 0
+      ? `Hemat ${formatRp(selisih)}`
+      : `Defisit ${formatRp(Math.abs(selisih))}`;
+    const barPercent = maxNominal > 0 ? Math.round((item.nominal / maxNominal) * 100) : 0;
+
+    return {
+      ...item,
+      selisih,
+      selisihType,
+      selisihText,
+      barPercent
+    };
   });
 
   return {
@@ -567,6 +683,7 @@ export function calculateStats({
   monthOffset = 0,
   startDayOfWeek = 1,
   weeklyAllowance,
+  viewType = 'kategori',
   now = new Date()
 } = {}) {
   // Ambang batas jatah rata-rata menggunakan A (kategori keluar saja, default 116000 jika kosong)
@@ -582,12 +699,19 @@ export function calculateStats({
   const periodRange = getPeriodRange(period, now, startDayOfWeek, offset);
   const isMonth = period === 'bulan';
 
-  const breakdown = calculateCategoryBreakdown({
-    categories: budgets,
-    transactions,
-    periodRange,
-    mode
-  });
+  const breakdown = viewType === 'buckets'
+    ? calculateBucketBreakdown({
+        transactions,
+        periodRange,
+        mode,
+        weeklyAllowance: allowance
+      })
+    : calculateCategoryBreakdown({
+        categories: budgets,
+        transactions,
+        periodRange,
+        mode
+      });
 
   const averageBudget = isMonth ? allowance : Math.round(allowance / 7);
   const dailyBars = calculateDailySpending({
@@ -619,6 +743,7 @@ export function calculateStats({
   return {
     period,
     mode,
+    viewType,
     range: { start: periodRange.start, end: periodRange.end },
     totalAmount: breakdown.total,
     slices,

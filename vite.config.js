@@ -7,6 +7,10 @@ export default defineConfig({
 		sveltekit(),
 		VitePWA({
 			registerType: 'autoUpdate',
+			workbox: {
+				globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2,webmanifest}'],
+				maximumFileSizeToCacheInBytes: 3000000
+			},
 			manifest: {
 				name: 'Neko Dompet',
 				short_name: 'NekoDompet',
@@ -37,5 +41,21 @@ export default defineConfig({
 				}
 			}
 		})
-	]
+	],
+	build: {
+		target: 'esnext',
+		cssMinify: 'esbuild',
+		chunkSizeWarningLimit: 600,
+		rollupOptions: {
+			output: {
+				manualChunks(id) {
+					if (id.includes('node_modules')) {
+						if (id.includes('d3-scale') || id.includes('d3-shape')) {
+							return 'vendor-d3';
+						}
+					}
+				}
+			}
+		}
+	}
 });

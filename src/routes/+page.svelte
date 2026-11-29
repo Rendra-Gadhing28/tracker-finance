@@ -6,11 +6,14 @@
   import BottomSheet from '$lib/components/BottomSheet.svelte';
   import Card from '$lib/components/Card.svelte';
   import Button from '$lib/components/Button.svelte';
-  import AnimatedNumber from '$lib/components/AnimatedNumber.svelte';
   import ProgressBar from '$lib/components/ProgressBar.svelte';
   import StatStrip from '$lib/components/StatStrip.svelte';
   import TransactionRow from '$lib/components/TransactionRow.svelte';
   import ExpenseLineChart from '$lib/components/ExpenseLineChart.svelte';
+  import { WeekSwitcher, HeroBalance, BudgetCard, AllocationSheet } from '$lib/components/budget/index.js';
+  import { calculateIncomeSummary } from '$lib/services/income.service.js';
+  import { executeAllocationEvent } from '$lib/services/budget.service.js';
+  import { calculateBucketLedger } from '$lib/services/ledger.service.js';
   import { formatRp } from '$lib/money.js';
   import { rupiah, compact } from '$lib/format.js';
   import {
@@ -29,6 +32,7 @@
     saveSetting,
     walletBalance,
     addTransaction,
+    updateTransaction,
     deleteTransaction,
     saveBudget,
     deleteBudget,
@@ -48,7 +52,11 @@
   let txFilter = $state('semua'); // 'semua' | 'keluar' | 'masuk'
   let isCategorySheetOpen = $state(false);
   let isCatWorldModalOpen = $state(false);
+  let isAllocationSheetOpen = $state(false);
   let selectedCategoryToEdit = $state(null);
+  let budgetViewTab = $state('buckets'); // 'buckets' | 'categories'
+
+  const incomeSummary = $derived(calculateIncomeSummary($transactions || []));
 
   const isCurrentWeek = $derived(weekOffset === 0);
 
@@ -95,6 +103,11 @@
       isDateInWeek(tx.tanggal, activeWeekRange.start, activeWeekRange.end)
     );
   });
+
+  // FinMate Bucket Ledger summary for active week
+  const bucketLedger = $derived(
+    calculateBucketLedger({ transactions: weekTransactions || [] })
+  );
 
   // Check if current week has income recorded
   const hasIncomeThisWeek = $derived.by(() => {
@@ -412,6 +425,24 @@
     });
   }
 
+  async function handleExecuteAllocation(result) {
+    const { event, updatedTransactions } = executeAllocationEvent({
+      transactions: $transactions || [],
+      methodId: result.methodId,
+      percentages: result.percentages,
+      totalNominal: incomeSummary.unallocatedIncome
+    });
+
+    for (const tx of updatedTransactions) {
+      if (tx.allocation_event_id === event.event_id) {
+        await updateTransaction(tx);
+      }
+    }
+
+    txManager?.triggerCatReaction?.('masuk');
+    txManager?.showToast?.(`Alokasi ${rupiah(event.total_income)} berhasil diterapkan!`);
+  }
+
   function formatTime(isoString) {
     if (!isoString) return '';
     const p = getWIBParts(isoString);
@@ -507,26 +538,12 @@
         <div class="greeting-group">
           <span class="greeting-title">{greeting}</span>
           <!-- Week Switcher -->
-          <div class="week-switch-row">
-            <button
-              type="button"
-              class="week-nav-btn"
-              onclick={() => (weekOffset -= 1)}
-              aria-label="Minggu sebelumnya"
-            >
-              ‹
-            </button>
-            <span class="week-text-label">{weekLabel}</span>
-            <button
-              type="button"
-              class="week-nav-btn"
-              disabled={isCurrentWeek}
-              onclick={() => !isCurrentWeek && (weekOffset += 1)}
-              aria-label="Minggu berikutnya"
-            >
-              ›
-            </button>
-          </div>
+          <WeekSwitcher
+            label={weekLabel}
+            disableNext={isCurrentWeek}
+            onprev={() => (weekOffset -= 1)}
+            onnext={() => !isCurrentWeek && (weekOffset += 1)}
+          />
         </div>
 
         <!-- Tombol Kucing CatWorld & Pencapaian (min 44x44px tap target) -->
@@ -556,43 +573,37 @@
       </div>
     {/if}
 
-    <!-- 3. Hero Saldo / Sisa Utama (DESIGN.md Section 1, 2.2, 5) -->
-    <section class="hero-section float-item" use:floatView aria-label="Sisa Uang">
-      <div class="hero-top-info">
-        <span class="hero-label">
-          {isCurrentWeek ? 'Sisa uang minggu ini' : 'Sisa uang minggu lalu'}
-        </span>
+    <!-- 2b. Unallocated Flexible Income Allocation Banner (FinMate Phase 3) -->
+    {#if incomeSummary.unallocatedIncome > 0}
+      <div class="income-banner float-item" use:floatView style="border-color: var(--accent); background: var(--bg-raised);">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base shrink-0" aria-hidden="true">🎯</span>
+          <span class="income-banner-text font-medium text-[var(--fg)] truncate">
+            Ada {rupiah(incomeSummary.unallocatedIncome)} belum dialokasikan
+          </span>
+        </div>
         <button
           type="button"
-          class="wallet-pill-btn"
-          onclick={toggleBalancePrivacy}
-          aria-label={isBalanceHidden ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
+          class="income-banner-action font-semibold text-[var(--accent)] hover:underline cursor-pointer shrink-0"
+          onclick={() => (isAllocationSheetOpen = true)}
         >
-          <span class="wallet-pill-label">Dompet</span>
-          <span class="wallet-pill-val num">
-            {#if isBalanceHidden}••••••{:else}{rupiah($walletBalance)}{/if}
-          </span>
+          Alokasikan ›
         </button>
       </div>
+    {/if}
 
-      <div class="hero-amount-row">
-        <h2 class="hero-amount font-num num" class:over-limit={activeSummary.S < 0}>
-          {#if isBalanceHidden}
-            Rp •••••••
-          {:else}
-            <AnimatedNumber value={activeSummary.S} />
-          {/if}
-        </h2>
-      </div>
-
-      <!-- Teks Status Pendamping -->
-      <div class="hero-status-row">
-        <span class="status-dot" style:background={heroStatus.color}></span>
-        <span class="status-text" style:color={heroStatus.color}>
-          {heroStatus.label}
-        </span>
-      </div>
-    </section>
+    <!-- 3. Hero Saldo / Sisa Utama (DESIGN.md Section 1, 2.2, 5) -->
+    <div class="float-item" use:floatView>
+      <HeroBalance
+        label={isCurrentWeek ? 'Sisa uang minggu ini' : 'Sisa uang minggu lalu'}
+        amount={activeSummary.S}
+        walletBalance={$walletBalance}
+        {isBalanceHidden}
+        statusLabel={heroStatus.label}
+        statusColor={heroStatus.color}
+        ontoggleprivacy={toggleBalancePrivacy}
+      />
+    </div>
 
     <!-- 4. StatStrip Ringkas 3 Kolom (DESIGN.md Section 4.3) -->
     <div class="float-item" use:floatView>
@@ -657,56 +668,88 @@
 
     <!-- 7. Kantong Anggaran (DESIGN.md Section 4.6 BudgetRow) -->
     <section class="budgets-section float-item" use:floatView aria-label="Kantong Anggaran">
-      <div class="section-title-bar">
-        <h3 class="section-heading">Kantong anggaran</h3>
-        <button
-          type="button"
-          class="section-sub-link"
-          onclick={() => {
-            selectedCategoryToEdit = null;
-            isCategorySheetOpen = true;
-          }}
-        >
-          Atur jatah ›
-        </button>
-      </div>
+      <div class="section-title-bar flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5">
+          <h3 class="section-heading">Kantong anggaran</h3>
+          <div class="inline-flex rounded-lg bg-[var(--surface)] p-0.5 border border-[var(--line)]" role="tablist" aria-label="Tampilan Kantong Anggaran">
+            <button
+              type="button"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all min-h-[36px] flex items-center cursor-pointer {budgetViewTab === 'buckets' ? 'bg-[var(--fg)] text-[var(--bg)] shadow-xs' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'}"
+              role="tab"
+              aria-selected={budgetViewTab === 'buckets'}
+              onclick={() => (budgetViewTab = 'buckets')}
+            >
+              Pos Utama
+            </button>
+            <button
+              type="button"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all min-h-[36px] flex items-center cursor-pointer {budgetViewTab === 'categories' ? 'bg-[var(--fg)] text-[var(--bg)] shadow-xs' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'}"
+              role="tab"
+              aria-selected={budgetViewTab === 'categories'}
+              onclick={() => (budgetViewTab = 'categories')}
+            >
+              Kategori
+            </button>
+          </div>
+        </div>
 
-      <div class="budget-rows-list">
-        {#each displayCategories as cat}
-          {@const spent = categorySpentMap[cat.id] || 0}
-          {@const limit = Number(cat.limit_mingguan) || 1}
-          {@const ratio = limit > 0 ? spent / limit : 0}
-          {@const isOver = spent > limit}
-          {@const isNear = ratio >= 0.8 && !isOver}
-
+        {#if budgetViewTab === 'buckets'}
           <button
             type="button"
-            class="budget-item-row"
-            onclick={() => txManager?.openCreate?.({ kategori_id: cat.id, tipe: cat.tipe })}
+            class="section-sub-link min-h-[44px] flex items-center cursor-pointer"
+            onclick={() => {
+              isAllocationSheetOpen = true;
+            }}
           >
-            <div class="budget-top-line">
-              <div class="budget-title-wrap">
-                <span class="budget-emoji" aria-hidden="true">{cat.ikon}</span>
-                <span class="budget-name">{cat.nama}</span>
-              </div>
-              <div class="budget-values num">
-                <span class="budget-spent-val" class:val-over={isOver}>{rupiah(spent)}</span>
-                <span class="budget-limit-val"> / {rupiah(limit)}</span>
-              </div>
-            </div>
-
-            <ProgressBar
-              value={ratio}
-              color={isOver ? 'var(--expense)' : isNear ? 'var(--warn)' : 'var(--accent)'}
-            />
-
-            {#if isOver}
-              <div class="budget-status-line num over">Lewat +{rupiah(spent - limit)}</div>
-            {:else if isNear}
-              <div class="budget-status-line num near">Hampir habis · sisa {rupiah(limit - spent)}</div>
-            {/if}
+            Alokasi ›
           </button>
-        {/each}
+        {:else}
+          <button
+            type="button"
+            class="section-sub-link min-h-[44px] flex items-center cursor-pointer"
+            onclick={() => {
+              selectedCategoryToEdit = null;
+              isCategorySheetOpen = true;
+            }}
+          >
+            Atur jatah ›
+          </button>
+        {/if}
+      </div>
+
+      <div class="budget-rows-list flex flex-col">
+        {#if budgetViewTab === 'buckets'}
+          {#each Object.values(bucketLedger) as bucket (bucket.id)}
+            <BudgetCard
+              title={bucket.label}
+              icon={bucket.icon}
+              spent={bucket.spent}
+              limit={bucket.limit}
+              statusText={bucket.isOver ? `Defisit -${rupiah(bucket.deficit)}` : `Sisa ${rupiah(bucket.balance)}`}
+              statusType={bucket.isOver ? 'over' : bucket.ratio >= 0.8 ? 'warn' : 'normal'}
+              onclick={() => {
+                if (bucket.id === 'goals') {
+                  txManager?.openCreate?.({ budget_bucket_id: bucket.id, tipe: 'tabung' });
+                } else {
+                  txManager?.openCreate?.({ budget_bucket_id: bucket.id, tipe: 'keluar' });
+                }
+              }}
+            />
+          {/each}
+        {:else}
+          {#each displayCategories as cat (cat.id)}
+            {@const spent = categorySpentMap[cat.id] || 0}
+            {@const limit = Number(cat.limit_mingguan) || 1}
+
+            <BudgetCard
+              title={cat.nama}
+              icon={cat.ikon}
+              {spent}
+              {limit}
+              onclick={() => txManager?.openCreate?.({ kategori_id: cat.id, tipe: cat.tipe })}
+            />
+          {/each}
+        {/if}
       </div>
     </section>
 
@@ -870,6 +913,13 @@
       await saveBudget(updatedB);
     }}
   />
+
+  <AllocationSheet
+    bind:open={isAllocationSheetOpen}
+    totalIncome={incomeSummary.unallocatedIncome}
+    transactions={$transactions || []}
+    onallocate={handleExecuteAllocation}
+  />
 </div>
 
 <style>
@@ -931,41 +981,6 @@
     margin: 0;
   }
 
-  .week-switch-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .week-nav-btn {
-    border: none;
-    background: transparent;
-    color: var(--fg-muted);
-    font-size: 18px;
-    padding: 0 4px;
-    cursor: pointer;
-    line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: color 120ms var(--ease);
-  }
-
-  .week-nav-btn:hover:not(:disabled) {
-    color: var(--fg);
-  }
-
-  .week-nav-btn:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-  }
-
-  .week-text-label {
-    font-size: var(--fs-cap, 13px);
-    font-weight: 500;
-    color: var(--fg);
-  }
-
   /* Tombol Akses CatWorld (min 44x44px tap target) */
   .catworld-trigger-btn {
     min-width: 44px;
@@ -1022,87 +1037,6 @@
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-  }
-
-  /* 2. Hero Section */
-  .hero-section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px 0;
-  }
-
-  .hero-top-info {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .hero-label {
-    font-size: var(--fs-sm, 14px);
-    color: var(--fg-muted);
-  }
-
-  .wallet-pill-btn {
-    border: 1px solid var(--line);
-    background: var(--bg-raised);
-    color: var(--fg-muted);
-    border-radius: var(--r, 10px);
-    padding: 4px 10px;
-    font-size: 12px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    transition: opacity 120ms var(--ease);
-  }
-
-  .wallet-pill-btn:active {
-    opacity: 0.8;
-  }
-
-  .wallet-pill-val {
-    color: var(--fg);
-    font-weight: 500;
-  }
-
-  .hero-amount-row {
-    display: flex;
-    align-items: baseline;
-  }
-
-  .hero-amount {
-    font-family: var(--font-display);
-    font-size: var(--fs-hero, clamp(40px, 11vw, 48px));
-    font-weight: 400;
-    color: var(--fg);
-    line-height: 1.1;
-    margin: 0;
-    letter-spacing: -0.02em;
-  }
-
-  .hero-amount.over-limit {
-    color: var(--expense);
-  }
-
-  .hero-status-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--fs-sm, 14px);
-    font-weight: 500;
-    margin-top: 4px;
-  }
-
-  .status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .status-text {
-    line-height: 1;
   }
 
   /* 3. Daily Allowance */
@@ -1187,82 +1121,6 @@
   .budget-rows-list {
     display: flex;
     flex-direction: column;
-  }
-
-  .budget-item-row {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 0;
-    border: none;
-    border-bottom: 1px solid var(--line);
-    cursor: pointer;
-    background: transparent;
-    text-align: left;
-    width: 100%;
-    font-family: inherit;
-    color: inherit;
-    transition: opacity 120ms var(--ease);
-  }
-
-  .budget-item-row:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .budget-item-row:active {
-    opacity: 0.7;
-  }
-
-  .budget-top-line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .budget-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .budget-emoji {
-    font-size: 16px;
-  }
-
-  .budget-name {
-    font-size: var(--fs-body, 16px);
-    font-weight: 500;
-    color: var(--fg);
-  }
-
-  .budget-values {
-    font-size: var(--fs-sm, 14px);
-  }
-
-  .budget-spent-val {
-    font-weight: 500;
-    color: var(--fg);
-  }
-
-  .budget-spent-val.val-over {
-    color: var(--expense);
-  }
-
-  .budget-limit-val {
-    color: var(--fg-muted);
-  }
-
-  .budget-status-line {
-    font-size: var(--fs-cap, 13px);
-  }
-
-  .budget-status-line.over {
-    color: var(--expense);
-  }
-
-  .budget-status-line.near {
-    color: var(--warn);
   }
 
   /* 5. Transaksi Section */

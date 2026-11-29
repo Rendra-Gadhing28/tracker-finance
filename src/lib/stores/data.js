@@ -3,6 +3,7 @@ import { getDb, seedInitialData } from '../db.js';
 import { getWeekRange, isDateInWeek, calculateBudgetFormulas, toWIBISOString } from '../week.js';
 import { enqueueAction, onDataSynced, startPolling } from '../sync/outbox.js';
 import { sync } from './sync.js';
+import { prepareTransaction } from '../services/transaction.service.js';
 
 export const DEFAULT_SETTINGS = {
   uang_jajan_mingguan: 145000,
@@ -254,11 +255,12 @@ export async function initData() {
  * @returns {Promise<Object>}
  */
 export async function addTransaction(tx) {
+  const prepared = prepareTransaction(tx);
   const newTx = {
-    ...tx,
-    id: tx.id || generateTxId(),
-    tanggal: tx.tanggal || toWIBISOString(new Date()),
-    nominal: Math.round(Number(tx.nominal)) || 0
+    ...prepared,
+    id: tx.id || prepared.id || generateTxId(),
+    tanggal: tx.tanggal || prepared.tanggal || toWIBISOString(new Date()),
+    nominal: Math.round(Number(tx.nominal ?? prepared.nominal)) || 0
   };
 
   transactions.update((list) => [newTx, ...list]);
@@ -272,9 +274,11 @@ export async function addTransaction(tx) {
  * @returns {Promise<Object>}
  */
 export async function updateTransaction(tx) {
+  const prepared = prepareTransaction(tx);
   const updatedTx = {
-    ...tx,
-    nominal: Math.round(Number(tx.nominal)) || 0
+    ...prepared,
+    id: tx.id,
+    nominal: Math.round(Number(tx.nominal ?? prepared.nominal)) || 0
   };
 
   transactions.update((list) =>
