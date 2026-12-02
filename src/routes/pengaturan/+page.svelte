@@ -4,6 +4,7 @@
   import BottomSheet from '$lib/components/BottomSheet.svelte';
   import CategorySheet from '$lib/components/CategorySheet.svelte';
   import Snackbar from '$lib/components/Snackbar.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import {
     budgets,
     settings,
@@ -187,7 +188,10 @@
 
   {#if $skippedRowsCount > 0}
     <div class="skipped-rows-pill float-item" use:floatView role="alert">
-      <span>⚠️ {$skippedRowsCount} baris diabaikan</span>
+      <span class="inline-flex items-center gap-1.5">
+        <Icon name="warning" size={15} />
+        <span>{$skippedRowsCount} baris diabaikan</span>
+      </span>
     </div>
   {/if}
 

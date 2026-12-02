@@ -290,7 +290,7 @@
     <div class="insights-box float-item" use:floatView>
       {#each stats.insights as insight}
         <div class="insight-row">
-          <span class="insight-sparkle">✦</span>
+          <Icon name="sparkles" size={15} class="insight-sparkle" aria-hidden="true" />
           <span class="insight-text">{insight}</span>
         </div>
       {/each}

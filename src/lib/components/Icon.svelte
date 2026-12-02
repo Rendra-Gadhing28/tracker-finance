@@ -35,7 +35,23 @@
     check: `<polyline points="20 6 9 17 4 12"/>`,
     'chevron-right': `<polyline points="9 18 15 12 9 6"/>`,
     'chevron-down': `<polyline points="6 9 12 15 18 9"/>`,
-    close: `<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>`
+    close: `<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>`,
+    cat: `<path d="M12 5c2.5 0 4.5.8 5.5 2l2-3 1 5c.6 1 .5 2.5.5 4a8 8 0 0 1-16 0c0-1.5-.1-3 .5-4l1-5 2 3c1-1.2 3-2 5.5-2z"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/><path d="M10.5 15.5c.8.7 2.2.7 3 0"/>`,
+    moon: `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>`,
+    home: `<path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5Z"/>`,
+    folder: `<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>`,
+    briefcase: `<rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>`,
+    laptop: `<rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/>`,
+    trending: `<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>`,
+    clipboard: `<rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/>`,
+    gem: `<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>`,
+    edit: `<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>`,
+    trash: `<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>`,
+    car: `<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>`,
+    cart: `<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>`,
+    book: `<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>`,
+    gamepad: `<line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="2"/>`,
+    film: `<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>`
   };
 
   const ALIASES = {
@@ -146,7 +162,75 @@
     'arrow-down': 'chevron-down',
 
     close: 'close',
-    x: 'close'
+    x: 'close',
+
+    '🐱': 'cat',
+    '😿': 'cat',
+    cat: 'cat',
+
+    '🌙': 'moon',
+    moon: 'moon',
+
+    '🏠': 'home',
+    home: 'home',
+    needs: 'home',
+
+    '📁': 'folder',
+    folder: 'folder',
+
+    '💼': 'briefcase',
+    briefcase: 'briefcase',
+
+    '💻': 'laptop',
+    laptop: 'laptop',
+
+    '📈': 'trending',
+    trending: 'trending',
+
+    '📋': 'clipboard',
+    clipboard: 'clipboard',
+
+    '💎': 'gem',
+    gem: 'gem',
+
+    '✏️': 'edit',
+    '✏': 'edit',
+    edit: 'edit',
+
+    '🗑️': 'trash',
+    '🗑': 'trash',
+    trash: 'trash',
+
+    '🍜': 'food',
+    '🍰': 'food',
+    '🥤': 'food',
+    '🍱': 'food',
+    '🍕': 'food',
+    '☕': 'food',
+    '🍔': 'food',
+
+    '🚗': 'car',
+    '🛵': 'car',
+    '🚌': 'car',
+    car: 'car',
+
+    '🛒': 'cart',
+    cart: 'cart',
+
+    '📚': 'book',
+    book: 'book',
+
+    '🎮': 'gamepad',
+    gamepad: 'gamepad',
+
+    '🎬': 'film',
+    film: 'film',
+
+    '💵': 'wallet',
+    '⭐': 'star',
+    '✨': 'sparkles',
+    '🎉': 'sparkles',
+    '✦': 'sparkles'
   };
 
   let iconKey = $derived.by(() => {

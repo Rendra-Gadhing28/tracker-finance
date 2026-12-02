@@ -2,6 +2,7 @@
   import BottomSheet from '$lib/components/BottomSheet.svelte';
   import Button from '$lib/components/Button.svelte';
   import ProgressBar from '$lib/components/ProgressBar.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import { rupiah } from '$lib/format.js';
   import {
     ALLOCATION_PRESETS,
@@ -178,7 +179,7 @@
           {@const bMeta = BUCKET_METADATA[bId]}
           <div class="flex items-center justify-between gap-3 text-xs">
             <span class="flex items-center gap-1.5 font-medium text-[var(--fg)] w-28">
-              <span>{bMeta.icon}</span>
+              <Icon name={bMeta.icon} size={15} class="shrink-0 text-[var(--fg-muted)]" />
               <span>{bMeta.name}</span>
             </span>
             <input
@@ -209,7 +210,7 @@
           <div class="flex flex-col gap-1 p-3 rounded-[var(--r,10px)] bg-[var(--bg-raised)] border border-[var(--line)]">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <span class="text-base">{alloc.icon}</span>
+                <Icon name={alloc.icon} size={17} class="shrink-0 text-[var(--fg-muted)]" />
                 <span class="text-sm font-semibold text-[var(--fg)]">{alloc.label}</span>
                 <span class="text-xs text-[var(--fg-muted)]">({alloc.percentage}%)</span>
               </div>
@@ -239,7 +240,7 @@
       <!-- ALLOCATION HISTORY LIST -->
       {#if allocationHistory.length === 0}
         <div class="flex flex-col items-center justify-center p-8 text-center rounded-[var(--r,10px)] bg-[var(--bg)] border border-[var(--line)]">
-          <span class="text-3xl mb-2">📋</span>
+          <Icon name="clipboard" size={32} class="mb-2 text-[var(--fg-muted)]" />
           <p class="text-sm font-semibold text-[var(--fg)] mb-1">Belum Ada Riwayat Alokasi</p>
           <p class="text-xs text-[var(--fg-muted)] mb-4">
             Pemasukan yang Anda alokasikan ke pos anggaran akan tercatat rapi di sini.
@@ -257,7 +258,7 @@
             <div class="flex flex-col gap-2 p-3.5 rounded-[var(--r,10px)] bg-[var(--bg-raised)] border border-[var(--line)]">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--surface)] text-[var(--fg)] border border-[var(--line)]">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--track)] text-[var(--fg)] border border-[var(--line)]">
                     {item.source_name || item.catatan || 'Pemasukan'}
                   </span>
                   <span class="text-[11px] text-[var(--fg-muted)]">
@@ -272,15 +273,21 @@
               <!-- Pos distribution chips -->
               <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[var(--line)] text-[11px]">
                 <div class="flex flex-col items-center p-1 rounded bg-[var(--bg)]">
-                  <span class="text-[10px] text-[var(--fg-muted)]">🏠 Needs (50%)</span>
+                  <span class="inline-flex items-center gap-1 text-[10px] text-[var(--fg-muted)]">
+                    <Icon name="home" size={11} /> Needs (50%)
+                  </span>
                   <span class="font-semibold tabular-nums text-[var(--fg)]">{rupiah(Math.round(nom * 0.5))}</span>
                 </div>
                 <div class="flex flex-col items-center p-1 rounded bg-[var(--bg)]">
-                  <span class="text-[10px] text-[var(--fg-muted)]">✨ Wants (30%)</span>
+                  <span class="inline-flex items-center gap-1 text-[10px] text-[var(--fg-muted)]">
+                    <Icon name="sparkles" size={11} /> Wants (30%)
+                  </span>
                   <span class="font-semibold tabular-nums text-[var(--fg)]">{rupiah(Math.round(nom * 0.3))}</span>
                 </div>
                 <div class="flex flex-col items-center p-1 rounded bg-[var(--bg)]">
-                  <span class="text-[10px] text-[var(--fg-muted)]">🎯 Goals (20%)</span>
+                  <span class="inline-flex items-center gap-1 text-[10px] text-[var(--fg-muted)]">
+                    <Icon name="target" size={11} /> Goals (20%)
+                  </span>
                   <span class="font-semibold tabular-nums text-[var(--fg)]">{rupiah(Math.round(nom * 0.2))}</span>
                 </div>
               </div>

@@ -250,7 +250,7 @@
             <path
               d={pathD}
               fill={slice.color?.border || slice.borderHex || slice.warnaHex || '#5ED6E6'}
-              stroke="rgba(7, 12, 20, 0.95)"
+              stroke="var(--bg-raised)"
               stroke-width="1.5"
               stroke-linejoin="round"
               role="button"
@@ -348,6 +348,18 @@
     width: 100%;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    animation: donutFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes donutFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .donut-svg {
@@ -477,7 +489,7 @@
   }
 
   .sweep-mask-circle {
-    animation: sweepMaskAnim 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: sweepMaskAnim 0.75s cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
   }
 
   @keyframes sweepMaskAnim {
@@ -491,56 +503,54 @@
 
   .donut-slices-reveal {
     transform-origin: 120px 138px;
-    animation: donutSlicesEntrance 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: donutSlicesEntrance 0.75s cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
   }
 
   @keyframes donutSlicesEntrance {
     0% {
-      transform: scale(0.94) rotate(-6deg);
-      opacity: 0.8;
+      transform: rotate(-36deg);
+      opacity: 0;
     }
     100% {
-      transform: scale(1) rotate(0deg);
+      transform: rotate(0deg);
       opacity: 1;
     }
   }
 
   .center-text-reveal {
     transform-origin: 120px 138px;
-    animation: centerTextEntrance 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: centerTextEntrance 0.75s cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
   }
 
   @keyframes centerTextEntrance {
     0% {
       opacity: 0;
-      transform: scale(0.88);
-    }
-    35% {
-      opacity: 0.5;
+      transform: translateY(6px);
     }
     100% {
       opacity: 1;
-      transform: scale(1);
+      transform: translateY(0);
     }
   }
 
   .center-content-anim {
-    animation: centerFadeScale 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: centerFadeScale 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
     transform-origin: 120px 138px;
   }
 
   @keyframes centerFadeScale {
     from {
-      opacity: 0.35;
-      transform: scale(0.95);
+      opacity: 0;
+      transform: translateY(4px);
     }
     to {
       opacity: 1;
-      transform: scale(1);
+      transform: translateY(0);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .donut-chart-wrapper,
     .donut-slice,
     .cat-pupil,
     .sweep-mask-circle,

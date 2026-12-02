@@ -48,7 +48,7 @@
 
   <div class="flex items-baseline my-0.5" aria-live="polite">
     <h2
-      class="font-[var(--font-display)] text-[var(--fs-hero,clamp(40px,11vw,48px))] font-normal leading-[1.1] m-0 -tracking-[0.02em] text-[var(--fg)] font-num num tabular-nums"
+      class="font-num text-[var(--fs-hero,clamp(40px,11vw,48px))] font-normal leading-[1.1] m-0 -tracking-[0.02em] text-[var(--fg)] num tabular-nums"
       class:text-[var(--expense)]={amount < 0}
     >
       {#if isBalanceHidden}

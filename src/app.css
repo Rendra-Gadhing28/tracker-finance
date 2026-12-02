@@ -1,6 +1,7 @@
 /* Buku Kas Modern Design System Tokens */
 @import '@fontsource-variable/fraunces';
 @import '@fontsource-variable/dm-sans';
+@import 'tailwindcss';
 
 :root {
   color-scheme: light dark;
@@ -12,16 +13,16 @@
   --fg-muted: #5F5A50;
   --line: #DDD7C8;
   --track: #E3DDCE;
-  --accent: #1F5C46;
+  --accent: #167953;
   --on-accent: #FFFFFF;
-  --expense: #A8452A;
-  --warn: #8A5F0A;
+  --expense: #C94A29;
+  --warn: #B87408;
   --overlay: rgb(28 27 24 / .35);
-  --chart-1: #1F5C46;
-  --chart-2: #A8452A;
-  --chart-3: #B07F12;
-  --chart-4: #3F5F8F;
-  --chart-5: #8C867A;
+  --chart-1: #167953;
+  --chart-2: #D95338;
+  --chart-3: #D98A14;
+  --chart-4: #3B73C4;
+  --chart-5: #8A63D2;
 
   --font-display: 'Fraunces', Georgia, serif;
   --font-ui: 'DM Sans', system-ui, -apple-system, sans-serif;
@@ -67,6 +68,7 @@
   --touch-min: 44px;
 
   /* Neutral surfaces - no dark glass */
+  --surface: var(--track);
   --glass-1: var(--bg-raised);
   --glass-2: var(--bg-raised);
   --glass-3: var(--bg-raised);
@@ -104,16 +106,16 @@
     --fg-muted: #A8A296;
     --line: #2E2B27;
     --track: #2E2B27;
-    --accent: #8CCBA8;
-    --on-accent: #10231A;
-    --expense: #E8957A;
-    --warn: #E3B866;
+    --accent: #5CE09B;
+    --on-accent: #0A2417;
+    --expense: #FB856B;
+    --warn: #FBBF49;
     --overlay: rgb(0 0 0 / .55);
-    --chart-1: #8CCBA8;
-    --chart-2: #E8957A;
-    --chart-3: #E3B866;
-    --chart-4: #9DB4D8;
-    --chart-5: #7A7468;
+    --chart-1: #5CE09B;
+    --chart-2: #FB856B;
+    --chart-3: #FBBF49;
+    --chart-4: #60A5FA;
+    --chart-5: #A78BFA;
   }
 }
 
@@ -125,23 +127,25 @@
   --fg-muted: #A8A296;
   --line: #2E2B27;
   --track: #2E2B27;
-  --accent: #8CCBA8;
-  --on-accent: #10231A;
-  --expense: #E8957A;
-  --warn: #E3B866;
+  --accent: #5CE09B;
+  --on-accent: #0A2417;
+  --expense: #FB856B;
+  --warn: #FBBF49;
   --overlay: rgb(0 0 0 / .55);
-  --chart-1: #8CCBA8;
-  --chart-2: #E8957A;
-  --chart-3: #E3B866;
-  --chart-4: #9DB4D8;
-  --chart-5: #7A7468;
+  --chart-1: #5CE09B;
+  --chart-2: #FB856B;
+  --chart-3: #FBBF49;
+  --chart-4: #60A5FA;
+  --chart-5: #A78BFA;
 }
 
 /* Reset & Box Sizing */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 html {

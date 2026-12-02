@@ -5,6 +5,7 @@
   import { page } from '$app/state';
   import { onNavigate } from '$app/navigation';
   import SyncBadge from '$lib/components/SyncBadge.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import TransactionSheet from '$lib/components/TransactionSheet.svelte';
   import Snackbar from '$lib/components/Snackbar.svelte';
   import BerandaPage from './+page.svelte';
@@ -535,7 +536,7 @@
       </div>
       <div class="header-right">
         <h1 class="header-title">
-          <span class="cat-paw" aria-hidden="true">🐾</span>
+          <Icon name="paw" size={16} class="cat-paw text-[var(--accent)]" aria-hidden="true" />
           <span>Neko Dompet</span>
         </h1>
       </div>
@@ -741,8 +742,8 @@
     gap: 8px;
   }
 
-  .cat-paw {
-    font-size: 16px;
+  :global(.cat-paw) {
+    flex-shrink: 0;
   }
 
   /* Carousel Track */

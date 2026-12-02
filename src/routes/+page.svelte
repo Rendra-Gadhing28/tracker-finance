@@ -8,6 +8,7 @@
   import Button from '$lib/components/Button.svelte';
   import ProgressBar from '$lib/components/ProgressBar.svelte';
   import StatStrip from '$lib/components/StatStrip.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import TransactionRow from '$lib/components/TransactionRow.svelte';
   import ExpenseLineChart from '$lib/components/ExpenseLineChart.svelte';
   import { WeekSwitcher, HeroBalance, BudgetCard, AllocationSheet } from '$lib/components/budget/index.js';
@@ -553,7 +554,7 @@
           onclick={() => (isCatWorldModalOpen = true)}
           aria-label="Buka CatWorld dan Pencapaian"
         >
-          <span class="cat-btn-icon" aria-hidden="true">🐱</span>
+          <Icon name="cat" size={18} class="cat-btn-icon" aria-hidden="true" />
           <span class="cat-btn-streak num">{streakData.currentStreak}d</span>
         </button>
       </div>
@@ -577,14 +578,14 @@
     {#if incomeSummary.unallocatedIncome > 0}
       <div class="income-banner float-item" use:floatView style="border-color: var(--accent); background: var(--bg-raised);">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="text-base shrink-0" aria-hidden="true">🎯</span>
+          <Icon name="target" size={18} class="shrink-0 text-[var(--accent)]" aria-hidden="true" />
           <span class="income-banner-text font-medium text-[var(--fg)] truncate">
             Ada {rupiah(incomeSummary.unallocatedIncome)} belum dialokasikan
           </span>
         </div>
         <button
           type="button"
-          class="income-banner-action font-semibold text-[var(--accent)] hover:underline cursor-pointer shrink-0"
+          class="income-banner-action shrink-0"
           onclick={() => (isAllocationSheetOpen = true)}
         >
           Alokasikan ›
@@ -671,10 +672,10 @@
       <div class="section-title-bar flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-2.5">
           <h3 class="section-heading">Kantong anggaran</h3>
-          <div class="inline-flex rounded-lg bg-[var(--surface)] p-0.5 border border-[var(--line)]" role="tablist" aria-label="Tampilan Kantong Anggaran">
+          <div class="inline-flex rounded-[10px] bg-[var(--track)] p-1 border border-[var(--line)] gap-1" role="tablist" aria-label="Tampilan Kantong Anggaran">
             <button
               type="button"
-              class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all min-h-[36px] flex items-center cursor-pointer {budgetViewTab === 'buckets' ? 'bg-[var(--fg)] text-[var(--bg)] shadow-xs' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'}"
+              class="px-3 py-1.5 text-xs font-semibold rounded-[7px] transition-all min-h-[34px] flex items-center cursor-pointer {budgetViewTab === 'buckets' ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-xs' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'}"
               role="tab"
               aria-selected={budgetViewTab === 'buckets'}
               onclick={() => (budgetViewTab = 'buckets')}
@@ -683,7 +684,7 @@
             </button>
             <button
               type="button"
-              class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all min-h-[36px] flex items-center cursor-pointer {budgetViewTab === 'categories' ? 'bg-[var(--fg)] text-[var(--bg)] shadow-xs' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'}"
+              class="px-3 py-1.5 text-xs font-semibold rounded-[7px] transition-all min-h-[34px] flex items-center cursor-pointer {budgetViewTab === 'categories' ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-xs' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'}"
               role="tab"
               aria-selected={budgetViewTab === 'categories'}
               onclick={() => (budgetViewTab = 'categories')}
@@ -717,12 +718,13 @@
         {/if}
       </div>
 
-      <div class="budget-rows-list flex flex-col">
+      <div class="budget-rows-list flex flex-col gap-2.5">
         {#if budgetViewTab === 'buckets'}
           {#each Object.values(bucketLedger) as bucket (bucket.id)}
             <BudgetCard
               title={bucket.label}
               icon={bucket.icon}
+              accentColor={bucket.color}
               spent={bucket.spent}
               limit={bucket.limit}
               statusText={bucket.isOver ? `Defisit -${rupiah(bucket.deficit)}` : `Sisa ${rupiah(bucket.balance)}`}
@@ -740,10 +742,12 @@
           {#each displayCategories as cat (cat.id)}
             {@const spent = categorySpentMap[cat.id] || 0}
             {@const limit = Number(cat.limit_mingguan) || 1}
+            {@const catAccent = cat.warna === 'jajan' ? 'var(--chart-2)' : cat.warna === 'pulsa' ? 'var(--chart-4)' : cat.warna === 'bensin' ? 'var(--chart-3)' : cat.warna === 'jajanin' ? 'var(--chart-5)' : 'var(--accent)'}
 
             <BudgetCard
               title={cat.nama}
               icon={cat.ikon}
+              accentColor={catAccent}
               {spent}
               {limit}
               onclick={() => txManager?.openCreate?.({ kategori_id: cat.id, tipe: cat.tipe })}
@@ -837,12 +841,21 @@
       <div class="streak-card-box">
         <div class="streak-card-header">
           <span class="streak-card-title">{streakData.streakTitle}</span>
-          <span class="streak-card-count num">🔥 {streakData.currentStreak} hari</span>
+          <span class="streak-card-count num">
+            <Icon name="fire" size={14} aria-hidden="true" />
+            <span>{streakData.currentStreak} hari</span>
+          </span>
         </div>
         <div class="streak-dots-track">
           {#each streakData.last7Days as day}
             <span class="streak-dot-pill {day.type}" title="{day.dayLabel}: {day.type}">
-              {day.symbol}
+              {#if day.symbol === '🐾'}
+                <Icon name="paw" size={13} aria-hidden="true" />
+              {:else if day.symbol === '✕'}
+                <Icon name="close" size={13} aria-hidden="true" />
+              {:else}
+                {day.symbol}
+              {/if}
             </span>
           {/each}
         </div>
@@ -857,7 +870,7 @@
           class="tanpa-jajan-action-btn"
         >
           <span>Hari ini tidak jajan</span>
-          <span>🌙</span>
+          <Icon name="moon" size={16} aria-hidden="true" />
         </Button>
       {/if}
 
@@ -1020,6 +1033,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     padding: 12px 16px;
     border: 1px solid var(--line);
     border-radius: var(--r, 10px);
@@ -1032,11 +1046,18 @@
     border: none;
     background: var(--accent);
     color: var(--on-accent);
-    padding: 8px 12px;
+    padding: 8px 14px;
+    min-height: 36px;
     border-radius: var(--r-bar, 4px);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 150ms var(--ease);
+  }
+
+  .income-banner-action:hover {
+    opacity: 0.9;
   }
 
   /* 3. Daily Allowance */
@@ -1095,6 +1116,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
   }
 
   .section-heading {
@@ -1121,6 +1144,7 @@
   .budget-rows-list {
     display: flex;
     flex-direction: column;
+    gap: 10px;
   }
 
   /* 5. Transaksi Section */
@@ -1142,7 +1166,11 @@
     color: var(--fg-muted);
     font-size: 13px;
     font-weight: 500;
-    padding: 4px 10px;
+    padding: 6px 12px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border-radius: var(--r, 10px);
     cursor: pointer;
     transition: background-color 120ms var(--ease), color 120ms var(--ease);
@@ -1263,6 +1291,9 @@
   }
 
   .streak-card-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 14px;
     font-weight: 600;
     color: var(--warn);

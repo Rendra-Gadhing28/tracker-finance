@@ -5,6 +5,7 @@
   import Button from '$lib/components/Button.svelte';
   import GoalSheet from '$lib/components/GoalSheet.svelte';
   import AnimatedNumber from '$lib/components/AnimatedNumber.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import { formatRp } from '$lib/money.js';
   import { getWeekRange } from '$lib/week.js';
   import {
@@ -116,7 +117,7 @@
         <span class="vault-pill font-num tabular-nums">Semua target</span>
       </div>
       <div class="vault-crystal-orb" aria-hidden="true">
-        <span>💎</span>
+        <Icon name="gem" size={20} />
       </div>
     </div>
 
@@ -149,7 +150,7 @@
     <div class="tabungan-umum-card glass-panel interactive-tap float-item" use:floatView>
       <div class="umum-left">
         <div class="umum-icon-orb">
-          <span>🐷</span>
+          <Icon name="piggy" size={18} />
         </div>
         <div class="umum-text-group">
           <span class="umum-label">Tabungan Umum</span>
@@ -174,8 +175,8 @@
   {#if ($goals || []).length === 0}
     <div class="empty-state-card glass-panel float-item" use:floatView>
       <div class="empty-mascot-hug" aria-hidden="true">
-        <span class="cat-hug">🐱</span>
-        <span class="piggy-hug">🐷</span>
+        <Icon name="cat" size={32} class="cat-hug" />
+        <Icon name="piggy" size={28} class="piggy-hug" />
       </div>
       <h2 class="empty-title">Belum ada target</h2>
       <p class="empty-desc">Buat target impian pertamamu sekarang.</p>
@@ -214,7 +215,7 @@
             >
               <div class="goal-info">
                 <div class="goal-icon-halo {goal.warna || 'nabung'}">
-                  <span class="goal-icon">{goal.ikon}</span>
+                  <Icon name={goal.ikon} size={18} class="goal-icon" />
                 </div>
                 <div class="goal-name-group">
                   <span class="goal-name">{goal.nama}</span>
@@ -246,10 +247,10 @@
                   style="left: clamp(0px, calc({goal.barPersen}% - 12px), calc(100% - 24px));"
                   aria-hidden="true"
                 >
-                  🐱
+                  <Icon name="cat" size={16} />
                 </div>
               </div>
-              <span class="finish-flag" aria-hidden="true">🏁</span>
+              <span class="finish-flag" aria-hidden="true"><Icon name="🏁" size={16} /></span>
             </div>
 
             <!-- Angka dan aksi -->
@@ -292,7 +293,7 @@
         >
           <span class="arrow-icon">{showReached ? '▾' : '▸'}</span>
           <span class="reached-heading">Target Tercapai ({reachedGoals.length})</span>
-          <span class="celebration-badge">🏆</span>
+          <span class="celebration-badge"><Icon name="trophy" size={15} /></span>
         </button>
 
         {#if showReached}
@@ -309,14 +310,14 @@
                 <div class="goal-card-top">
                   <div class="goal-info">
                     <div class="goal-icon-halo reached">
-                      <span class="goal-icon">{goal.ikon}</span>
+                      <Icon name={goal.ikon} size={18} class="goal-icon" />
                     </div>
                     <div class="goal-name-group">
                       <span class="goal-name">{goal.nama}</span>
-                      <span class="reached-tag">Selesai ✓</span>
+                      <span class="reached-tag">Selesai</span>
                     </div>
                   </div>
-                  <span class="finish-flag" aria-hidden="true">🏁</span>
+                  <span class="finish-flag" aria-hidden="true"><Icon name="🏁" size={16} /></span>
                 </div>
 
                 <div class="goal-card-bottom font-num tabular-nums">

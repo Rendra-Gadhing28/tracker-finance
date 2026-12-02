@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import Card from '$lib/components/Card.svelte';
   import Button from '$lib/components/Button.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import { settings, saveSetting, reloadFromDb } from '$lib/stores';
   import { getDb, clear } from '$lib/db';
 
@@ -177,7 +178,7 @@
 
   <Card>
     <div class="header-section">
-      <span class="cat-hero" aria-hidden="true">🐱</span>
+      <Icon name="cat" size={32} class="cat-hero" aria-hidden="true" />
       <h2 class="title">Hubungkan ke Sheet-mu</h2>
       <p class="subtitle">
         Masukkan URL Web App dan token dari Google Apps Script untuk sinkronisasi otomatis.

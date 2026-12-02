@@ -5,6 +5,7 @@
   import confetti from 'canvas-confetti';
   import Button from '$lib/components/Button.svelte';
   import GoalSheet from '$lib/components/GoalSheet.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import { formatRp } from '$lib/money.js';
   import { getWIBParts } from '$lib/week.js';
   import { calculateGoalProgress } from '$lib/goals.js';
@@ -136,7 +137,7 @@
   {#if !target}
     <!-- Not Found State -->
     <div class="not-found-card glass-panel">
-      <span class="not-found-cat" aria-hidden="true">😿</span>
+      <Icon name="cat" size={36} class="not-found-cat" aria-hidden="true" />
       <h2 class="not-found-title">Target tidak ditemukan</h2>
       <p class="not-found-desc">Target tabungan ini mungkin sudah dihapus.</p>
       <Button variant="primary" size="md" onclick={() => goto('/tabungan')}>
@@ -147,7 +148,7 @@
     <!-- Celebration Jumping Banner (PRD 18.4) -->
     {#if celebrationBanner}
       <div class="celebration-banner-jump glass-panel" role="alert">
-        <span class="jump-cat" aria-hidden="true">🐱🎉</span>
+        <span class="jump-cat" aria-hidden="true"><Icon name="trophy" size={20} /></span>
         <div class="celebration-content">
           <strong class="celebration-title">{celebrationBanner}</strong>
           <span class="celebration-sub">Selamat atas pencapaianmu!</span>
@@ -210,7 +211,7 @@
                 isGoalSheetOpen = true;
               }}
             >
-              <span>✏️</span>
+              <Icon name="edit" size={16} />
               <span>Ubah target</span>
             </button>
             <button
@@ -221,7 +222,7 @@
                 isGoalSheetOpen = true;
               }}
             >
-              <span>🗑️</span>
+              <Icon name="trash" size={16} />
               <span>Hapus target</span>
             </button>
           </div>
@@ -232,7 +233,7 @@
     <!-- Kartu Hero (.glass-core, split card) -->
     <div class="hero-vault-card hero-split-card glass-core">
       <div class="hero-icon-circle">
-        <span class="hero-icon">{target.ikon}</span>
+        <Icon name={target.ikon} size={24} class="hero-icon" />
       </div>
 
       <div class="hero-main-stats font-num tabular-nums">
@@ -328,7 +329,7 @@
             >
               <div class="history-info">
                 <div class="history-icon-orb">
-                  <span>🐷</span>
+                  <Icon name="piggy" size={18} />
                 </div>
                 <div class="history-details">
                   <span class="history-label">{tx.catatan || 'Setoran Tabungan'}</span>
@@ -845,8 +846,8 @@
     gap: 10px;
   }
 
-  .not-found-cat {
-    font-size: 40px;
+  :global(.not-found-cat) {
+    color: var(--fg-muted);
   }
 
   .not-found-title {
